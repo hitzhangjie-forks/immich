@@ -778,7 +778,7 @@ export class AssetRepository {
           })
           .$if(options.visibility === undefined, withDefaultVisibility)
           .$if(!!options.visibility, (qb) => qb.where('asset.visibility', '=', options.visibility!))
-          .$if(!options.albumId, excludeAssetsInPrivateAlbums)
+          .$if(!options.albumId && !options.isTrashed, excludeAssetsInPrivateAlbums)
           .$if(!!options.albumId, (qb) =>
             qb
               .innerJoin('album_asset', 'asset.id', 'album_asset.assetId')
@@ -860,7 +860,7 @@ export class AssetRepository {
           .where('asset.deletedAt', options.isTrashed ? 'is not' : 'is', null)
           .$if(options.visibility === undefined, withDefaultVisibility)
           .$if(!!options.visibility, (qb) => qb.where('asset.visibility', '=', options.visibility!))
-          .$if(!options.albumId, excludeAssetsInPrivateAlbums)
+          .$if(!options.albumId && !options.isTrashed, excludeAssetsInPrivateAlbums)
           .$if(!!options.bbox, (qb) => {
             const bbox = options.bbox!;
             const circle = getBoundingCircle(bbox);

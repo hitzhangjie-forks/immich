@@ -84,6 +84,31 @@ describe(TimelineService.name, () => {
       ).resolves.toEqual([{ count: 1, timeBucket: '1970-03-01' }]);
     });
 
+    it('should show trashed assets that belong to a private album', async () => {
+      const { sut, ctx } = setup();
+      const { user } = await ctx.newUser();
+      const auth = factory.auth({ user });
+      const localDateTime = new Date('1970-05-10');
+      const { asset: kept } = await ctx.newAsset({ ownerId: user.id, localDateTime });
+      const { asset: trashed } = await ctx.newAsset({
+        ownerId: user.id,
+        localDateTime,
+        deletedAt: new Date(),
+      });
+      await ctx.newExif({ assetId: kept.id, make: 'Canon' });
+      await ctx.newExif({ assetId: trashed.id, make: 'Canon' });
+      await ctx.newAlbum({ ownerId: user.id, isPrivate: true }, [kept.id, trashed.id]);
+
+      await expect(sut.getTimeBuckets(auth, { visibility: AssetVisibility.Timeline })).resolves.toEqual([]);
+      await expect(sut.getTimeBuckets(auth, { isTrashed: true })).resolves.toEqual([
+        { count: 1, timeBucket: '1970-05-01' },
+      ]);
+
+      const rawResponse = await sut.getTimeBucket(auth, { timeBucket: '1970-05-01', isTrashed: true });
+      const response = JSON.parse(rawResponse);
+      expect(response).toEqual(expect.objectContaining({ id: [trashed.id], isTrashed: [true] }));
+    });
+
     it('should hide a partner asset that belongs to a private album', async () => {
       const { sut, ctx } = setup();
       const { user } = await ctx.newUser();
